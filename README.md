@@ -1,0 +1,16 @@
+Student Result and Notes Management ApplicationThis project is a complete, multi-component application designed to manage student results, provide subject notes, and offer mark prediction using a Python Machine Learning model.🗂️ Project File StructureThe application follows a logical structure to separate the web frontend, the Java API backend, and the Python machine learning service./StudentPortal/
+├── index.html        # The main Student Portal (HTML, CSS, JS)
+├── service-worker.js # (MANDATORY FILE) For Offline/PWA functionality
+├── README.md         # This guide
+
+├── /java-backend/    # Java Application (REST API)
+│   └── src/          # Source files (AppServer.java)
+│       └── AppServer.java 
+
+└── /python-ml/       # Python Machine Learning Service
+    └── predictor.py  # Script for mark prediction (using Scikit-learn and Flask)
+🛠️ Technology StackComponentTechnologyRoleFrontendHTML5, Tailwind CSS, JavaScriptResponsive UI, Navigation, PWA (Offline)Data (Auth/Notes)Firebase Authentication, FirestoreSecure User Login and Real-time data storageBackend APIJava (Standard HTTP Server)API Gateway (port 8080), Data Retrieval, Calls Python ML serviceML PredictionPython, Flask, Scikit-learnML Service (port 5000), Trains and predicts future student marks🚀 Setup and Run InstructionsYou must run the services in the order below for the application to work correctly.Step 1: Python ML Service Setup (Port 5000)Install Python Dependencies:pip install flask scikit-learn pandas
+Run the Predictor Script: Navigate to the /python-ml/ directory and execute:python predictor.py
+(The console should confirm the mock model is trained and running on http://127.0.0.1:5000/).Step 2: Java API Gateway Setup (Port 8080)Compile the Java File: Navigate to the /java-backend/src/ directory and compile the source file (requires Java 11 or later):javac AppServer.java
+Run the Java Server: From the same directory, run the compiled class:java AppServer
+(The console should confirm the server is running on http://localhost:8080).Step 3: Frontend Setup and Offline (PWA)Create service-worker.js: This file must be in the same root directory as index.html. You have the content for it above.Host the Frontend: Open index.html using a simple local web server (e.g., VS Code Live Server extension, or Python's http.server command: python -m http.server 8000).Use the App:Access the site (e.g., http://localhost:8000/).Use the Login button to create an account via Firebase.Navigate to the ML Prediction tab and enter a name to test the full stack (Frontend -> Java API -> Python ML Service).📚 Library Access (Notes)The Notes sections are structured to hold your required subjects. In the full implementation, you would populate your Firebase Firestore database with detailed markdown content for each of these:Physics: Classical Mechanics, Astrophysics, Atomic Physics, Biophysics, Quantum Physics, Nuclear Physics.Chemistry: Thermodynamics, Organic and inorganic chemistry, Equilibrium, Hydrocarbons, Chemical Bonding and Molecular Structure.Mathematics: Permutation and combination, Differential calculus and integral calculus, Log and anti log.

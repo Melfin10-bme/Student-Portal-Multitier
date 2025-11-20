@@ -1,0 +1,12 @@
+# Java compiled files
+*.class
+# Python Virtual Environment
+venv/
+__pycache__/
+*.pyc
+
+# IDE and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

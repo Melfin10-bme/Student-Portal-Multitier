@@ -1,0 +1,1137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Portal - Result & Notes Management</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        /* Custom Styling */
+        body { font-family: 'Inter', sans-serif; background-color: #f7f9fc; }
+        /* Custom scrollbar for a sleek look */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-thumb { background: #3b82f6; border-radius: 4px; }
+        ::-webkit-scrollbar-track { background: #e0e7ff; }
+        /* Ensuring the content area is scrollable */
+        .content-area { min-height: calc(100vh - 80px); }
+
+        /* PWA Offline Indicator Style */
+        #offline-indicator {
+            transition: all 0.3s ease-in-out;
+            transform: translateY(-100%);
+            z-index: 50;
+        }
+        .online #offline-indicator {
+            transform: translateY(0);
+        }
+        /* Custom styles for rendered notes content */
+        .markdown-content h3 {
+            font-size: 1.75rem;
+            font-weight: bold;
+            margin-top: 1.5rem;
+            border-bottom: 2px solid #e5e7eb;
+            padding-bottom: 0.5rem;
+        }
+        .markdown-content p {
+            margin-top: 0.5rem;
+            line-height: 1.625;
+        }
+        .markdown-content ul {
+            list-style-type: disc;
+            margin-left: 1.5rem;
+            margin-top: 0.5rem;
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <!-- Offline Indicator -->
+    <div id="offline-indicator" class="fixed top-0 left-0 w-full bg-red-600 text-white p-2 text-center text-sm font-semibold">
+        <span class="flex items-center justify-center">
+            <i data-lucide="cloud-off" class="w-4 h-4 mr-2"></i>
+            You are currently offline. Data access is limited to cached content.
+        </span>
+    </div>
+
+    <!-- Header / Navigation Bar -->
+    <header class="sticky top-0 bg-white shadow-lg z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-20">
+                <div class="flex items-center">
+                    <i data-lucide="graduation-cap" class="text-indigo-600 mr-3 w-8 h-8"></i>
+                    <span class="text-2xl font-extrabold text-gray-900">EduPortal</span>
+                </div>
+                <!-- Desktop Nav Links -->
+                <nav class="hidden md:flex space-x-6">
+                    <a href="#" class="text-indigo-600 font-semibold border-b-2 border-indigo-600 pb-1" data-section="results">Results</a>
+                    <a href="#" class="text-gray-500 hover:text-indigo-600 transition duration-150" data-section="feedback">Feedback</a>
+                    <a href="#" class="text-gray-500 hover:text-indigo-600 transition duration-150" data-section="physics">Physics Notes</a>
+                    <a href="#" class="text-gray-500 hover:text-indigo-600 transition duration-150" data-section="chemistry">Chemistry Notes</a>
+                    <a href="#" class="text-gray-500 hover:text-indigo-600 transition duration-150" data-section="math">Math Notes</a>
+                    <a href="#" class="text-gray-500 hover:text-indigo-600 transition duration-150" data-section="ml-prediction">ML Prediction</a>
+                    <a href="#" class="text-gray-500 hover:text-indigo-600 transition duration-150" data-section="data-entry">Admin Entry</a>
+                </nav>
+                <!-- User/Login button -->
+                <div class="flex items-center">
+                    <button id="login-btn" class="flex items-center bg-indigo-500 hover:bg-indigo-600 text-white font-medium py-2 px-4 rounded-lg shadow-md transition duration-200">
+                        <i data-lucide="log-in" class="w-4 h-4 mr-2"></i>
+                        Login
+                    </button>
+                    <!-- Mobile Menu Button -->
+                    <button id="mobile-menu-btn" class="md:hidden ml-4 p-2 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition duration-150">
+                        <i data-lucide="menu" class="w-6 h-6"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+        <!-- Mobile Menu (Hidden by default) -->
+        <div id="mobile-menu" class="md:hidden hidden bg-white shadow-inner pb-2">
+            <a href="#" class="block px-4 py-2 text-indigo-600 font-semibold border-l-4 border-indigo-600" data-section="results">Results</a>
+            <a href="#" class="block px-4 py-2 text-gray-600 hover:bg-indigo-50 transition duration-150" data-section="feedback">Feedback</a>
+            <a href="#" class="block px-4 py-2 text-gray-600 hover:bg-indigo-50 transition duration-150" data-section="physics">Physics Notes</a>
+            <a href="#" class="block px-4 py-2 text-gray-600 hover:bg-indigo-50 transition duration-150" data-section="chemistry">Chemistry Notes</a>
+            <a href="#" class="block px-4 py-2 text-gray-600 hover:bg-indigo-50 transition duration-150" data-section="math">Math Notes</a>
+            <a href="#" class="block px-4 py-2 text-gray-600 hover:bg-indigo-50 transition duration-150" data-section="ml-prediction">ML Prediction</a>
+            <a href="#" class="block px-4 py-2 text-gray-600 hover:bg-indigo-50 transition duration-150" data-section="data-entry">Admin Entry</a>
+        </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 content-area">
+
+        <!-- Section Container (Display only one at a time) -->
+        <div id="content-container">
+            <!-- RESULTS Section (Default View) -->
+            <section id="results" data-section-content class="space-y-6">
+                <h2 class="text-3xl font-extrabold text-gray-800 border-b pb-2 mb-4 flex items-center">
+                    <i data-lucide="bar-chart-3" class="w-7 h-7 mr-3 text-indigo-500"></i>
+                    My Academic Results
+                </h2>
+                <div id="auth-message" class="bg-yellow-100 border-l-4 border-yellow-500 text-yellow-700 p-4 rounded-lg" role="alert">
+                    <p class="font-bold">Access Denied</p>
+                    <p>Please log in to view your detailed subject marks and predicted results.</p>
+                </div>
+
+                <div id="result-display" class="hidden space-y-6">
+                    <div class="grid md:grid-cols-3 gap-6">
+                        <!-- Student Details -->
+                        <div class="bg-white p-6 rounded-xl shadow-lg md:col-span-2">
+                            <h3 class="text-xl font-bold mb-3 text-indigo-600" id="student-name-title">Welcome, Guest!</h3>
+                            <p class="text-gray-600">User ID: <span id="user-id-display" class="font-mono text-sm bg-gray-100 p-1 rounded">N/A</span></p>
+                            <p class="text-gray-600">Status: <span id="status" class="font-medium text-red-500">Not Authenticated</span></p>
+                        </div>
+
+                        <!-- Attendance Card -->
+                        <div class="bg-indigo-500 text-white p-6 rounded-xl shadow-lg flex flex-col justify-center items-center">
+                            <i data-lucide="check-circle" class="w-8 h-8 mb-2"></i>
+                            <p class="text-sm font-light">Attendance Percentage</p>
+                            <p id="attendance-display" class="text-4xl font-extrabold">--%</p>
+                        </div>
+                    </div>
+
+                    <!-- Marks Table Placeholder -->
+                    <div class="bg-white p-6 rounded-xl shadow-lg">
+                        <div class="flex justify-between items-center mb-4 border-b pb-2">
+                            <h3 class="text-xl font-bold text-gray-800">Subject Marks (Last Term)</h3>
+                            <button id="download-all-marks-btn" class="flex items-center bg-green-500 hover:bg-green-600 text-white text-sm font-medium py-2 px-3 rounded-lg shadow transition duration-200">
+                                <i data-lucide="download" class="w-4 h-4 mr-1"></i>
+                                Download All Marks (CSV)
+                            </button>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="min-w-full divide-y divide-gray-200">
+                                <thead class="bg-gray-50">
+                                    <tr>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Subject</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Marks</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Grade</th>
+                                        <th class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Download</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="marks-table-body" class="bg-white divide-y divide-gray-200">
+                                    <!-- Dynamic rows will be inserted here -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- FEEDBACK SECTION -->
+            <section id="feedback" data-section-content class="hidden space-y-6">
+                <h2 class="text-3xl font-extrabold text-gray-800 border-b pb-2 mb-4 flex items-center">
+                    <i data-lucide="message-square" class="w-7 h-7 mr-3 text-red-500"></i>
+                    Teacher & General Feedback Portal
+                </h2>
+                <div class="grid md:grid-cols-2 gap-6">
+                    <!-- Personal Feedback Card -->
+                    <div class="bg-white p-6 rounded-xl shadow-lg border-l-4 border-indigo-500">
+                        <h3 class="text-xl font-bold text-indigo-600 mb-2 flex items-center">
+                            <i data-lucide="user-check" class="w-5 h-5 mr-2"></i> Your Personal Feedback
+                        </h3>
+                        <p id="personal-feedback-content" class="text-gray-700 italic">No personal feedback has been entered for you yet. Check the Admin Entry tab to add some.</p>
+                    </div>
+
+                    <!-- General Announcements/Feedback -->
+                    <div class="bg-white p-6 rounded-xl shadow-lg border-l-4 border-red-500">
+                        <h3 class="text-xl font-bold text-red-600 mb-2 flex items-center">
+                            <i data-lucide="megaphone" class="w-5 h-5 mr-2"></i> General Announcements
+                        </h3>
+                        <div id="general-feedback-content" class="space-y-4">
+                            <p class="text-gray-500 italic">Loading general announcements...</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- NOTES SECTIONS (Physics, Chemistry, Math) -->
+
+            <!-- PHYSICS NOTES LIST -->
+            <section id="physics" data-section-content class="hidden space-y-4">
+                <h2 class="text-3xl font-extrabold text-gray-800 border-b pb-2 mb-4 flex items-center">
+                    <i data-lucide="atom" class="w-7 h-7 mr-3 text-green-500"></i>
+                    Physics Notes Library
+                </h2>
+                <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <div class="p-4 bg-white rounded-xl shadow-md hover:bg-gray-50 cursor-pointer transition duration-150" data-note-id="classical_mechanics" onclick="showNote('classical_mechanics')"><h4 class="font-semibold text-lg">Classical Mechanics</h4><p class="text-sm text-gray-500">Dynamics and forces.</p></div>
+                    <div class="p-4 bg-white rounded-xl shadow-md hover:bg-gray-50 cursor-pointer transition duration-150" data-note-id="astrophysics" onclick="showNote('astrophysics')"><h4 class="font-semibold text-lg">Astrophysics</h4><p class="text-sm text-gray-500">Stars, galaxies, and cosmology.</p></div>
+                    <div class="p-4 bg-white rounded-xl shadow-md hover:bg-gray-50 cursor-pointer transition duration-150" data-note-id="atomic_physics" onclick="showNote('atomic_physics')"><h4 class="font-semibold text-lg">Atomic Physics</h4><p class="text-sm text-gray-500">Electron shells and energy levels.</p></div>
+                    <div class="p-4 bg-white rounded-xl shadow-md hover:bg-gray-50 cursor-pointer transition duration-150" data-note-id="biophysics" onclick="showNote('biophysics')"><h4 class="font-semibold text-lg">Biophysics</h4><p class="text-sm text-gray-500">Biological applications of physics.</p></div>
+                    <div class="p-4 bg-white rounded-xl shadow-md hover:bg-gray-50 cursor-pointer transition duration-150" data-note-id="quantum_physics" onclick="showNote('quantum_physics')"><h4 class="font-semibold text-lg">Quantum Physics</h4><p class="text-sm text-gray-500">Wave-particle duality and uncertainty.</p></div>
+                    <div class="p-4 bg-white rounded-xl shadow-md hover:bg-gray-50 cursor-pointer transition duration-150" data-note-id="nuclear_physics" onclick="showNote('nuclear_physics')"><h4 class="font-semibold text-lg">Nuclear Physics</h4><p class="text-sm text-gray-500">Radioactivity and nuclear reactions.</p></div>
+                </div>
+            </section>
+
+            <!-- CHEMISTRY NOTES LIST -->
+            <section id="chemistry" data-section-content class="hidden space-y-4">
+                <h2 class="text-3xl font-extrabold text-gray-800 border-b pb-2 mb-4 flex items-center">
+                    <i data-lucide="flask-conical" class="w-7 h-7 mr-3 text-blue-500"></i>
+                    Chemistry Notes Library
+                </h2>
+                <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <div class="p-4 bg-white rounded-xl shadow-md hover:bg-gray-50 cursor-pointer transition duration-150" data-note-id="thermodynamics" onclick="showNote('thermodynamics')"><h4 class="font-semibold text-lg">Thermodynamics</h4><p class="text-sm text-gray-500">Heat, work, and energy.</p></div>
+                    <div class="p-4 bg-white rounded-xl shadow-md hover:bg-gray-50 cursor-pointer transition duration-150" data-note-id="organic_inorganic" onclick="showNote('organic_inorganic')"><h4 class="font-semibold text-lg">Organic/Inorganic Chemistry</h4><p class="text-sm text-gray-500">Carbon compounds and element properties.</p></div>
+                    <div class="p-4 bg-white rounded-xl shadow-md hover:bg-gray-50 cursor-pointer transition duration-150" data-note-id="equilibrium" onclick="showNote('equilibrium')"><h4 class="font-semibold text-lg">Equilibrium</h4><p class="text-sm text-gray-500">Reversible reactions and concentrations.</p></div>
+                    <div class="p-4 bg-white rounded-xl shadow-md hover:bg-gray-50 cursor-pointer transition duration-150" data-note-id="hydrocarbons" onclick="showNote('hydrocarbons')"><h4 class="font-semibold text-lg">Hydrocarbons</h4><p class="text-sm text-gray-500">Alkanes, alkenes, and alkynes.</p></div>
+                    <div class="p-4 bg-white rounded-xl shadow-md hover:bg-gray-50 cursor-pointer transition duration-150" data-note-id="chemical_bonding" onclick="showNote('chemical_bonding')"><h4 class="font-semibold text-lg">Chemical Bonding</h4><p class="text-sm text-gray-500">Ionic, covalent, and metallic bonds.</p></div>
+                </div>
+            </section>
+
+            <!-- MATH NOTES LIST -->
+            <section id="math" data-section-content class="hidden space-y-4">
+                <h2 class="text-3xl font-extrabold text-gray-800 border-b pb-2 mb-4 flex items-center">
+                    <i data-lucide="square-root" class="w-7 h-7 mr-3 text-red-500"></i>
+                    Mathematics Notes Library
+                </h2>
+                <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <div class="p-4 bg-white rounded-xl shadow-md hover:bg-gray-50 cursor-pointer transition duration-150" data-note-id="permutation" onclick="showNote('permutation')"><h4 class="font-semibold text-lg">Permutation & Combination</h4><p class="text-sm text-gray-500">Counting techniques and probability.</p></div>
+                    <div class="p-4 bg-white rounded-xl shadow-md hover:bg-gray-50 cursor-pointer transition duration-150" data-note-id="differential" onclick="showNote('differential')"><h4 class="font-semibold text-lg">Differential Calculus</h4><p class="text-sm text-gray-500">Rates of change and derivatives.</p></div>
+                    <div class="p-4 bg-white rounded-xl shadow-md hover:bg-gray-50 cursor-pointer transition duration-150" data-note-id="integral" onclick="showNote('integral')"><h4 class="font-semibold text-lg">Integral Calculus</h4><p class="text-sm text-gray-500">Accumulation and areas under curves.</p></div>
+                    <div class="p-4 bg-white rounded-xl shadow-md hover:bg-gray-50 cursor-pointer transition duration-150" data-note-id="log_antilog" onclick="showNote('log_antilog')"><h4 class="font-semibold text-lg">Log and Anti Log</h4><p class="text-sm text-gray-500">Exponential and logarithmic functions.</p></div>
+                </div>
+            </section>
+
+            <!-- NOTE CONTENT DISPLAY SECTION (New centralized section) -->
+            <section id="note-display" data-section-content class="hidden space-y-6">
+                <button id="back-to-notes-btn" class="flex items-center text-indigo-600 hover:text-indigo-800 font-medium mb-4">
+                    <i data-lucide="arrow-left" class="w-5 h-5 mr-2"></i>
+                    Back to Library
+                </button>
+                <div class="bg-white p-8 rounded-xl shadow-lg">
+                    <h2 id="note-title" class="text-3xl font-extrabold text-gray-800 mb-4">Note Title</h2>
+                    <div id="note-content" class="markdown-content text-gray-700">
+                        <p id="note-loading-status" class="text-gray-500 italic">Loading note content...</p>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- ML Prediction Section -->
+            <section id="ml-prediction" data-section-content class="hidden space-y-6">
+                <h2 class="text-3xl font-extrabold text-gray-800 border-b pb-2 mb-4 flex items-center">
+                    <i data-lucide="trending-up" class="w-7 h-7 mr-3 text-purple-500"></i>
+                    Mark Prediction Engine
+                </h2>
+                <div class="bg-white p-6 rounded-xl shadow-lg max-w-xl mx-auto">
+                    <p class="mb-4 text-gray-600">Enter the student name to retrieve their record and predict their marks for the upcoming term based on historical data.</p>
+                    <div class="flex flex-col space-y-4">
+                        <input type="text" id="student-name-input" placeholder="Enter Student Name (e.g., Jane Doe)" class="p-3 border border-gray-300 rounded-lg focus:ring-purple-500 focus:border-purple-500">
+                        <button id="predict-btn" class="flex items-center justify-center bg-purple-600 hover:bg-purple-700 text-white font-medium py-3 rounded-lg shadow-md transition duration-200 disabled:bg-gray-400">
+                            <i data-lucide="processor" class="w-5 h-5 mr-2"></i>
+                            Get Prediction
+                        </button>
+                    </div>
+                    <div id="prediction-result" class="mt-6 p-4 bg-purple-50 rounded-lg border border-purple-200 hidden">
+                        <p class="font-semibold text-purple-800">Prediction for <span id="predicted-student-name"></span>:</p>
+                        <ul id="prediction-list" class="list-disc list-inside mt-2 text-purple-700 space-y-1"></ul>
+                    </div>
+                    <p id="prediction-error" class="mt-4 text-sm text-red-500 hidden"></p>
+                </div>
+            </section>
+
+            <!-- ADMIN DATA ENTRY Section -->
+            <section id="data-entry" data-section-content class="hidden space-y-6">
+                <h2 class="text-3xl font-extrabold text-gray-800 border-b pb-2 mb-4 flex items-center">
+                    <i data-lucide="database" class="w-7 h-7 mr-3 text-yellow-600"></i>
+                    Admin Data Entry (Mark Input)
+                </h2>
+                <div class="bg-white p-6 rounded-xl shadow-lg max-w-4xl mx-auto">
+                    <div class="mb-6 space-y-4 p-4 border rounded-lg bg-gray-50">
+                        <label for="target-user-id" class="block text-sm font-medium text-gray-700">Student User ID (UID)</label>
+                        <input type="text" id="target-user-id" placeholder="Paste the student's User ID (e.g., k39s0P...)" 
+                               class="w-full p-3 border border-gray-300 rounded-lg focus:ring-yellow-500 focus:border-yellow-500" required>
+                        <label for="student-full-name" class="block text-sm font-medium text-gray-700">Student Full Name</label>
+                        <input type="text" id="student-full-name" placeholder="Enter the student's full name" 
+                               class="w-full p-3 border border-gray-300 rounded-lg focus:ring-yellow-500 focus:border-yellow-500" required>
+                        
+                        <label for="attendance-input" class="block text-sm font-medium text-gray-700">Attendance Percentage (0-100)</label>
+                        <input type="number" id="attendance-input" placeholder="e.g., 90" 
+                               class="w-full p-3 border border-gray-300 rounded-lg focus:ring-yellow-500 focus:border-yellow-500" min="0" max="100">
+
+                        <label for="feedback-input" class="block text-sm font-medium text-gray-700">Personal Feedback</label>
+                        <textarea id="feedback-input" placeholder="Enter specific feedback for the student here." 
+                                  rows="3" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-yellow-500 focus:border-yellow-500"></textarea>
+                    </div>
+
+                    <h3 class="text-xl font-bold mb-4 text-gray-800">Subject Marks Input</h3>
+                    <div id="marks-entry-grid" class="grid sm:grid-cols-2 md:grid-cols-3 gap-6">
+                        <!-- Subjects will be rendered here -->
+                    </div>
+
+                    <button id="save-marks-btn" class="w-full bg-yellow-600 hover:bg-yellow-700 text-white font-bold py-3 mt-8 rounded-lg shadow-md transition duration-200">
+                        <i data-lucide="save" class="w-5 h-5 mr-2 inline-block"></i>
+                        Save All Student Data
+                    </button>
+                    <p id="save-status-message" class="mt-4 text-center text-sm font-semibold hidden"></p>
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <!-- Modal for Login/Signup (Custom UI, replaces alert/confirm) -->
+    <div id="auth-modal" class="fixed inset-0 bg-gray-900 bg-opacity-75 z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white p-8 rounded-xl shadow-2xl w-full max-w-sm">
+            <h3 class="text-2xl font-bold mb-6 text-gray-800" id="auth-modal-title">Student Login</h3>
+            <div id="auth-status-message" class="hidden p-3 mb-4 text-sm text-green-700 bg-green-100 rounded-lg" role="alert"></div>
+            
+            <input type="text" id="auth-email" placeholder="Email" class="w-full p-3 mb-4 border border-gray-300 rounded-lg">
+            <input type="password" id="auth-password" placeholder="Password" class="w-full p-3 mb-6 border border-gray-300 rounded-lg">
+            
+            <button id="modal-submit-btn" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 rounded-lg shadow-md transition duration-200">Login</button>
+            <p class="text-center text-sm mt-4 text-gray-500">
+                Don't have an account? 
+                <button id="switch-to-signup" class="text-indigo-600 hover:text-indigo-800 font-semibold transition duration-150">Sign Up</button>
+            </p>
+            <button id="modal-close-btn" class="absolute top-3 right-3 text-gray-400 hover:text-gray-600">
+                <i data-lucide="x" class="w-6 h-6"></i>
+            </button>
+        </div>
+    </div>
+
+
+    <script type="module">
+        // Import Firebase SDKs (Using Firestore for notes/data, Auth for user session)
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+        import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+        import { getFirestore, doc, onSnapshot, collection, query, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+        
+        // --- Global Variables (Provided by Canvas/Environment) ---
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const INITIAL_AUTH_TOKEN = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+        
+        // --- Manual Firebase Configuration Check ---
+        let firebaseConfig = {};
+        try {
+            // 1. Try to load from environment variable (Canvas/Immersive mode)
+            firebaseConfig = JSON.parse(typeof __firebase_config !== 'undefined' ? __firebase_config : '{}');
+        } catch (e) {
+            console.error("Failed to parse __firebase_config:", e);
+        }
+
+        // 2. Fallback for Localhost: If the environment config is missing or invalid,
+        // it uses the values below, which are YOUR actual Firebase project credentials.
+        if (Object.keys(firebaseConfig).length === 0 || !firebaseConfig.apiKey) {
+            console.warn("Using user-provided Firebase config for localhost development.");
+            firebaseConfig = {
+                // START OF YOUR REQUIRED EDITS (These are your real keys)
+                apiKey: "AIzaSyDEoKvS3eqW6pQdCKUedjT5s33rVjojj2E",
+                authDomain: "studentportal-app-66ce6.firebaseapp.com",
+                projectId: "studentportal-app-66ce6",
+                storageBucket: "studentportal-app-66ce6.appspot.com",
+                messagingSenderId: "345449836492",
+                appId: "1:345449836492:web:3a24cb9e9671c8ad547769"
+                // END OF YOUR REQUIRED EDITS
+            };
+        }
+        
+        // --- Constants ---
+        const JAVA_API_BASE_URL = 'http://localhost:8080/api'; // Assuming Java backend runs on 8080
+        const ALL_SUBJECTS = [
+            // Physics
+            { name: 'Classical Mechanics', category: 'physics', id: 'classical_mechanics' },
+            { name: 'Astrophysics', category: 'physics', id: 'astrophysics' },
+            { name: 'Atomic Physics', category: 'physics', id: 'atomic_physics' },
+            { name: 'Biophysics', category: 'physics', id: 'biophysics' },
+            { name: 'Quantum Physics', category: 'physics', id: 'quantum_physics' },
+            { name: 'Nuclear Physics', category: 'physics', id: 'nuclear_physics' },
+            // Chemistry
+            { name: 'Thermodynamics', category: 'chemistry', id: 'thermodynamics' },
+            { name: 'Organic and inorganic chemistry', category: 'chemistry', id: 'organic_inorganic' },
+            { name: 'Equilibrium', category: 'chemistry', id: 'equilibrium' },
+            { name: 'Hydrocarbons', category: 'chemistry', id: 'hydrocarbons' },
+            { name: 'Chemical Bonding and Molecular Structure', category: 'chemistry', id: 'chemical_bonding' },
+            // Math
+            { name: 'Permutation and combination', category: 'math', id: 'permutation' },
+            { name: 'Differential calculus', category: 'math', id: 'differential' },
+            { name: 'Integral calculus', category: 'math', id: 'integral' },
+            { name: 'Log and anti log', category: 'math', id: 'log_antilog' },
+        ];
+
+
+        // --- Firebase Initialization ---
+        let app;
+        let auth;
+        let db;
+        let currentUserId = null;
+        let isAuthenticated = false;
+        let studentMarksData = null; // Store fetched data globally
+
+        // Check if the fallback or environment config is present before initializing
+        if (firebaseConfig.apiKey && firebaseConfig.projectId) {
+            try {
+                app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+                console.log("Firebase services initialized.");
+            } catch (error) {
+                console.error("Firebase initialization failed:", error);
+                document.getElementById('auth-message').innerHTML = '<p class="font-bold">Error</p><p>Firebase configuration is invalid. Data persistence will not work.</p>';
+            }
+        } else {
+            console.error("Firebase configuration is completely missing. Cannot initialize services.");
+            document.getElementById('auth-message').innerHTML = '<p class="font-bold">CRITICAL ERROR</p><p>Please replace the placeholder Firebase credentials in the index.html file with your actual keys.</p>';
+        }
+
+
+        // --- PWA Service Worker Registration for Offline Mode ---
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/service-worker.js', { scope: '/' })
+                    .then(registration => console.log('SW registered: ', registration))
+                    .catch(registrationError => console.log('SW registration failed: ', registrationError));
+            });
+        }
+        
+        // --- UI Element References ---
+        const authModal = document.getElementById('auth-modal');
+        const loginBtn = document.getElementById('login-btn');
+        const modalCloseBtn = document.getElementById('modal-close-btn');
+        const modalSubmitBtn = document.getElementById('modal-submit-btn');
+        const switchBtn = document.getElementById('switch-to-signup');
+        const authEmail = document.getElementById('auth-email');
+        const authPassword = document.getElementById('auth-password');
+        const authModalTitle = document.getElementById('auth-modal-title');
+        const authStatusMessage = document.getElementById('auth-status-message');
+        const authMessage = document.getElementById('auth-message');
+        const resultDisplay = document.getElementById('result-display');
+        const marksTableBody = document.getElementById('marks-table-body');
+        const studentNameTitle = document.getElementById('student-name-title');
+        const userIdDisplay = document.getElementById('user-id-display');
+        const statusSpan = document.getElementById('status');
+        const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+        const mobileMenu = document.getElementById('mobile-menu');
+        const navLinks = document.querySelectorAll('nav a, #mobile-menu a');
+        const offlineIndicator = document.getElementById('offline-indicator');
+        const marksEntryGrid = document.getElementById('marks-entry-grid');
+        const saveMarksBtn = document.getElementById('save-marks-btn');
+        const saveStatusMessage = document.getElementById('save-status-message');
+        const noteDisplaySection = document.getElementById('note-display');
+        const noteTitle = document.getElementById('note-title');
+        const noteContent = document.getElementById('note-content');
+        const noteLoadingStatus = document.getElementById('note-loading-status');
+        const backToNotesBtn = document.getElementById('back-to-notes-btn');
+        const attendanceDisplay = document.getElementById('attendance-display');
+        const personalFeedbackContent = document.getElementById('personal-feedback-content');
+        const generalFeedbackContent = document.getElementById('general-feedback-content');
+        const downloadAllMarksBtn = document.getElementById('download-all-marks-btn');
+
+        let isSigningUp = false;
+        let activeNoteCategory = 'results';
+
+        // --- Core Functions ---
+
+        /**
+         * Fetches a student's marks (and attendance/feedback) from the Firebase database.
+         * Uses onSnapshot for real-time updates on the student's data.
+         */
+        function setupStudentDataListener() {
+            if (!db || !currentUserId) return;
+
+            const marksRef = doc(db, 'artifacts', appId, 'users', currentUserId, 'marks', 'latest');
+            
+            // Set up a real-time listener for the student's private data
+            onSnapshot(marksRef, (docSnap) => {
+                if (docSnap.exists()) {
+                    studentMarksData = docSnap.data();
+                    console.log("Real-time marks data updated.");
+                    renderMarks(studentMarksData);
+                    renderAttendance(studentMarksData.attendancePercentage);
+                    renderPersonalFeedback(studentMarksData.generalFeedback);
+                } else {
+                    console.log("No marks data found for this user.");
+                    studentMarksData = { name: 'New Student', term: 'Term 1', subjects: [], attendancePercentage: 0, generalFeedback: 'No data yet.' };
+                    renderMarks(studentMarksData);
+                    renderAttendance(0);
+                    renderPersonalFeedback('No personal feedback has been entered for you yet. Check the Admin Entry tab to add some.');
+                }
+            }, (error) => {
+                console.error("Error setting up student data listener:", error);
+            });
+        }
+
+        /**
+         * Sets up a real-time listener for public feedback/announcements.
+         */
+        function setupGeneralFeedbackListener() {
+            if (!db) return;
+
+            // This collection needs a simple public document (e.g., doc ID: "latest") for announcements
+            const feedbackCollectionRef = collection(db, 'artifacts', appId, 'public', 'feedback');
+            const q = query(feedbackCollectionRef);
+            
+            onSnapshot(q, (snapshot) => {
+                generalFeedbackContent.innerHTML = '';
+                if (snapshot.empty) {
+                    generalFeedbackContent.innerHTML = '<p class="text-gray-500 italic">No general announcements or feedback available.</p>';
+                    return;
+                }
+                
+                snapshot.docs.forEach(doc => {
+                    const data = doc.data();
+                    const feedbackItem = document.createElement('div');
+                    feedbackItem.className = 'p-3 bg-gray-50 rounded-lg border';
+                    feedbackItem.innerHTML = `
+                        <p class="font-semibold text-gray-800">${data.title || 'Announcement'}</p>
+                        <p class="text-sm text-gray-600">${data.content || 'No content provided.'}</p>
+                        <p class="text-xs text-gray-400 mt-1">Posted: ${data.date ? new Date(data.date).toLocaleDateString() : 'N/A'}</p>
+                    `;
+                    generalFeedbackContent.appendChild(feedbackItem);
+                });
+
+            }, (error) => {
+                console.error("Error setting up general feedback listener:", error);
+                generalFeedbackContent.innerHTML = '<p class="text-red-500 italic">Failed to load general feedback.</p>';
+            });
+        }
+        
+        /**
+         * Renders the student marks in the table.
+         * @param {Object} data - The marks data object.
+         */
+        function renderMarks(data) {
+            marksTableBody.innerHTML = '';
+            studentNameTitle.textContent = `Welcome, ${data.name || 'Student'}!`;
+            
+            if (data.subjects && data.subjects.length > 0) {
+                data.subjects.forEach(sub => {
+                    const row = document.createElement('tr');
+                    row.className = 'hover:bg-gray-50';
+                    
+                    row.innerHTML = `
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">${sub.subject}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${sub.marks}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-semibold text-indigo-600">${sub.grade}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-center">
+                            <button class="download-subject-btn text-indigo-500 hover:text-indigo-700 transition" 
+                                data-subject="${sub.subject}" data-marks="${sub.marks}" data-grade="${sub.grade}">
+                                <i data-lucide="download-cloud" class="w-4 h-4 mx-auto"></i>
+                            </button>
+                        </td>
+                    `;
+                    marksTableBody.appendChild(row);
+                });
+            } else {
+                marksTableBody.innerHTML = '<tr><td colspan="4" class="px-6 py-4 text-center text-sm text-gray-500">No subject marks available. Please use the Admin Entry tab to input data.</td></tr>';
+            }
+            lucide.createIcons();
+        }
+
+        /**
+         * Renders the attendance percentage.
+         * @param {number} percentage - The attendance percentage.
+         */
+        function renderAttendance(percentage) {
+            const pct = Math.min(100, Math.max(0, parseInt(percentage) || 0));
+            attendanceDisplay.textContent = `${pct}%`;
+        }
+
+        /**
+         * Renders personal feedback.
+         * @param {string} feedback - The personal feedback text.
+         */
+        function renderPersonalFeedback(feedback) {
+            personalFeedbackContent.textContent = feedback || 'No personal feedback has been entered for you yet.';
+        }
+
+
+        /**
+         * Downloads the entire mark sheet data as a CSV file.
+         */
+        function downloadAllMarksCSV() {
+            if (!studentMarksData || !studentMarksData.subjects || studentMarksData.subjects.length === 0) {
+                alert("No marks data available to download.");
+                return;
+            }
+
+            let csv = 'Student Name,User ID,Attendance (%),Subject,Marks,Grade\n';
+            const name = studentMarksData.name || 'N/A';
+            const uid = currentUserId || 'N/A';
+            const attendance = studentMarksData.attendancePercentage || '0';
+
+            studentMarksData.subjects.forEach(sub => {
+                csv += `${name},${uid},${attendance},${sub.subject},${sub.marks},${sub.grade}\n`;
+            });
+
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.setAttribute('download', `${name}_MarksSheet.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        /**
+         * Downloads a single subject's marks as a CSV file.
+         */
+        function downloadSingleSubjectCSV(subject, marks, grade) {
+            const name = studentMarksData.name || 'N/A';
+            const uid = currentUserId || 'N/A';
+
+            let csv = 'Student Name,User ID,Subject,Marks,Grade\n';
+            csv += `${name},${uid},${subject},${marks},${grade}\n`;
+
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.setAttribute('download', `${name}_${subject.replace(/\s/g, '')}_Marks.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+
+        /**
+         * Fetches and displays a specific public note from Firestore.
+         * Note path: /artifacts/{appId}/public/notes/{noteId}
+         * @param {string} noteId - The ID of the note to fetch.
+         */
+        window.showNote = async function(noteId) {
+            if (!db || !isAuthenticated) {
+                alert("Please log in to view notes.");
+                return;
+            }
+
+            // 1. Hide list sections and show note display section
+            document.querySelectorAll('[data-section-content]').forEach(section => {
+                section.classList.add('hidden');
+            });
+            noteDisplaySection.classList.remove('hidden');
+
+            noteTitle.textContent = 'Loading...';
+            noteContent.innerHTML = '';
+            noteLoadingStatus.textContent = 'Fetching note content from database...';
+            noteContent.appendChild(noteLoadingStatus);
+            
+            // Determine the current category to set the back button correctly
+            const subject = ALL_SUBJECTS.find(sub => sub.id === noteId);
+            const category = subject ? subject.category : 'results'; // Default back to results if not found
+
+            // Store the category for the back button
+            backToNotesBtn.setAttribute('data-category', category);
+
+            try {
+                // Fetch the note content from the public collection
+                const noteRef = doc(db, 'artifacts', appId, 'public', 'notes', noteId);
+                const docSnap = await getDoc(noteRef);
+
+                if (docSnap.exists() && docSnap.data().markdown) {
+                    const data = docSnap.data();
+                    noteTitle.textContent = data.title || subject.name;
+                    // Simple markdown to HTML conversion (supports headers, paragraphs, lists)
+                    let htmlContent = data.markdown;
+                    
+                    // Replace markdown headers (#) with HTML <h3>
+                    htmlContent = htmlContent.replace(/^#\s(.*?)\n/gm, '<h3>$1</h3>');
+
+                    // Convert newlines to paragraphs
+                    htmlContent = htmlContent
+                        .split('\n\n')
+                        .map(p => `<p>${p.trim()}</p>`)
+                        .join('');
+
+                    // Basic list handling (simple bullet points)
+                    htmlContent = htmlContent.replace(/<p>\*\s(.*?)\<\/p>/g, '<ul><li>$1</li></ul>');
+
+                    // Final cleanup for paragraphs
+                    htmlContent = htmlContent.replace(/<\/p><p><ul>/g, '<ul>');
+                    htmlContent = htmlContent.replace(/<\/ul><\/p><p>/g, '</ul>');
+                    
+                    noteContent.innerHTML = htmlContent;
+
+                } else {
+                    noteTitle.textContent = subject.name || 'Note Not Found';
+                    noteContent.innerHTML = '<p class="text-red-500 italic">Error: Note content not found in the database. Please check the Firestore path: `/artifacts/{appId}/public/notes/{noteId}`.</p>';
+                }
+            } catch (error) {
+                console.error("Error fetching note:", error);
+                noteTitle.textContent = 'Error';
+                noteContent.innerHTML = `<p class="text-red-500 italic">Failed to load note: ${error.message}</p>`;
+            }
+            lucide.createIcons();
+        }
+
+        /**
+         * Renders the input fields for all subjects in the Admin Entry section.
+         */
+        function renderMarkEntryForm() {
+            marksEntryGrid.innerHTML = '';
+
+            ALL_SUBJECTS.forEach(sub => {
+                const container = document.createElement('div');
+                container.className = 'p-4 bg-gray-50 rounded-lg border';
+                container.innerHTML = `
+                    <label class="block text-md font-semibold text-gray-800 mb-2">${sub.name}</label>
+                    <div class="flex space-x-2">
+                        <input type="number" id="marks-${sub.name.replace(/\s/g, '-')}" placeholder="Marks (0-100)" 
+                               class="w-1/2 p-2 border border-gray-300 rounded-lg text-sm" min="0" max="100" required>
+                        <input type="text" id="grade-${sub.name.replace(/\s/g, '-')}" placeholder="Grade (A+)" 
+                               class="w-1/2 p-2 border border-gray-300 rounded-lg text-sm" maxlength="3">
+                    </div>
+                    <input type="hidden" id="category-${sub.name.replace(/\s/g, '-')}" value="${sub.category}">
+                `;
+                marksEntryGrid.appendChild(container);
+            });
+            lucide.createIcons();
+        }
+
+        /**
+         * Collects data from the Admin Entry form and sends it to the Java API Gateway for secure processing.
+         * The Java API performs the Firestore write.
+         */
+        async function handleMarkEntry() {
+            if (!isAuthenticated) {
+                saveStatusMessage.textContent = 'Error: You must be logged in to use the Admin Entry feature.';
+                saveStatusMessage.className = 'mt-4 text-center text-sm font-semibold text-red-600';
+                saveStatusMessage.classList.remove('hidden');
+                return;
+            }
+
+            const targetUserId = document.getElementById('target-user-id').value.trim();
+            const studentFullName = document.getElementById('student-full-name').value.trim();
+            const attendanceInput = document.getElementById('attendance-input').value.trim();
+            const feedbackInput = document.getElementById('feedback-input').value.trim();
+
+
+            if (!targetUserId || !studentFullName) {
+                saveStatusMessage.textContent = 'Error: Please enter both Student User ID and Name.';
+                saveStatusMessage.className = 'mt-4 text-center text-sm font-semibold text-red-600';
+                saveStatusMessage.classList.remove('hidden');
+                return;
+            }
+            
+            saveMarksBtn.disabled = true;
+            saveMarksBtn.innerHTML = '<i data-lucide="loader" class="w-5 h-5 mr-2 inline-block animate-spin"></i> Sending to Server...';
+            saveStatusMessage.classList.add('hidden');
+
+            const marksData = [];
+            let allMarksValid = true;
+
+            // 1. Collect all subject data from the form
+            ALL_SUBJECTS.forEach(sub => {
+                const markInput = document.getElementById(`marks-${sub.name.replace(/\s/g, '-')}`);
+                const gradeInput = document.getElementById(`grade-${sub.name.replace(/\s/g, '-')}`);
+                const mark = parseInt(markInput.value, 10);
+                const grade = gradeInput.value.trim();
+
+                // Only save subjects where marks were entered
+                if (!isNaN(mark) && mark >= 0 && mark <= 100) {
+                    marksData.push({
+                        subject: sub.name,
+                        marks: mark,
+                        grade: grade || 'N/A'
+                    });
+                } else if (markInput.value.trim() !== "") {
+                    // Mark was entered but is invalid (not a number or outside 0-100)
+                    allMarksValid = false;
+                }
+            });
+
+            if (!allMarksValid) {
+                saveStatusMessage.textContent = 'Error: Please ensure all entered marks are between 0 and 100.';
+                saveStatusMessage.className = 'mt-4 text-center text-sm font-semibold text-red-600';
+                saveStatusMessage.classList.remove('hidden');
+                saveMarksBtn.disabled = false;
+                saveMarksBtn.innerHTML = '<i data-lucide="save" class="w-5 h-5 mr-2 inline-block"></i> Save All Student Data';
+                return;
+            }
+
+            if (marksData.length === 0 && !attendanceInput && !feedbackInput) {
+                 saveStatusMessage.textContent = 'Error: Please enter data for at least one field (marks, attendance, or feedback).';
+                 saveStatusMessage.className = 'mt-4 text-center text-sm font-semibold text-red-600';
+                 saveStatusMessage.classList.remove('hidden');
+                 saveMarksBtn.disabled = false;
+                 saveMarksBtn.innerHTML = '<i data-lucide="save" class="w-5 h-5 mr-2 inline-block"></i> Save All Student Data';
+                 return;
+            }
+
+            // 2. Structure the final data object to send to Java API
+            const payload = {
+                targetUserId: targetUserId,
+                appId: appId,
+                data: {
+                    name: studentFullName,
+                    term: 'Current Term', 
+                    lastUpdated: new Date().toISOString(),
+                    subjects: marksData,
+                    attendancePercentage: parseInt(attendanceInput) || 0,
+                    generalFeedback: feedbackInput || ''
+                }
+            };
+            
+            try {
+                // 3. Send data to Java API Gateway (POST request)
+                const response = await fetch(`${JAVA_API_BASE_URL}/save_marks`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                
+                if (!response.ok) {
+                     const errorData = await response.text();
+                     throw new Error(`API Error: ${response.status} - ${errorData}`);
+                }
+
+                // 4. Optimistic Success & UI Update
+                // Since the API accepted the data, we assume the Java server successfully wrote to Firestore.
+                saveStatusMessage.textContent = `Success! Data sent to API for ${studentFullName}. Refreshing results...`;
+                saveStatusMessage.className = 'mt-4 text-center text-sm font-semibold text-green-600';
+                
+                // Manually trigger data fetch for the currently logged-in user if they are the target
+                if (targetUserId === currentUserId && db) {
+                    const marksRef = doc(db, 'artifacts', appId, 'users', currentUserId, 'marks', 'latest');
+                    // We don't await, just force a read to refresh the local listener cache if necessary
+                    getDoc(marksRef).then(docSnap => { /* Triggered by onSnapshot listener */ }); 
+                }
+
+            } catch (error) {
+                console.error("Secure Write Failed:", error);
+                saveStatusMessage.textContent = `FAILURE: Check Java API (8080). Error: ${error.message}`;
+                saveStatusMessage.className = 'mt-4 text-center text-sm font-semibold text-red-600';
+            } finally {
+                saveStatusMessage.classList.remove('hidden');
+                saveMarksBtn.disabled = false;
+                saveMarksBtn.innerHTML = '<i data-lucide="save" class="w-5 h-5 mr-2 inline-block"></i> Save All Student Data';
+                lucide.createIcons();
+            }
+        }
+
+
+        /**
+         * Handles the main authentication logic.
+         */
+        async function handleAuth(isSignup) {
+            const email = authEmail.value.trim();
+            const password = authPassword.value.trim();
+            authStatusMessage.textContent = '';
+            authStatusMessage.className = "hidden";
+
+            if (!auth) {
+                 authStatusMessage.textContent = 'Firebase is not initialized. Check console for config errors.';
+                 authStatusMessage.className = "p-3 mb-4 text-sm text-red-700 bg-red-100 rounded-lg";
+                 return;
+            }
+
+            if (!email || !password) {
+                authStatusMessage.textContent = 'Please enter both email and password.';
+                authStatusMessage.className = "p-3 mb-4 text-sm text-red-700 bg-red-100 rounded-lg";
+                return;
+            }
+
+            modalSubmitBtn.disabled = true;
+            modalSubmitBtn.textContent = isSignup ? 'Creating Account...' : 'Logging In...';
+
+            try {
+                let userCredential;
+                if (isSignup) {
+                    userCredential = await createUserWithEmailAndPassword(auth, email, password);
+                } else {
+                    userCredential = await signInWithEmailAndPassword(auth, email, password);
+                }
+
+                const user = userCredential.user;
+                console.log(isSignup ? 'User signed up and logged in:' : 'User logged in:', user.uid);
+                authModal.classList.add('hidden'); // Close modal on success
+
+                authStatusMessage.textContent = isSignup ? 'Account created successfully! Redirecting...' : 'Login successful!';
+                authStatusMessage.className = "p-3 mb-4 text-sm text-green-700 bg-green-100 rounded-lg";
+
+            } catch (error) {
+                console.error("Authentication Error:", error);
+                authStatusMessage.textContent = `Error: ${error.message.replace('Firebase: Error (', '').replace(').', '')}`;
+                authStatusMessage.className = "p-3 mb-4 text-sm text-red-700 bg-red-100 rounded-lg";
+            } finally {
+                modalSubmitBtn.disabled = false;
+                modalSubmitBtn.textContent = isSigningUp ? 'Sign Up' : 'Login';
+            }
+        }
+
+        // --- ML Prediction Logic ---
+        async function predictMarks() {
+            const studentName = document.getElementById('student-name-input').value.trim();
+            const predictionResultDiv = document.getElementById('prediction-result');
+            const predictionList = document.getElementById('prediction-list');
+            const predictedStudentNameSpan = document.getElementById('predicted-student-name');
+            const predictionError = document.getElementById('prediction-error');
+
+            predictionResultDiv.classList.add('hidden');
+            predictionError.classList.add('hidden');
+            predictionList.innerHTML = '';
+
+            if (!studentName) {
+                predictionError.textContent = 'Please enter a student name.';
+                predictionError.classList.remove('hidden');
+                return;
+            }
+
+            document.getElementById('predict-btn').textContent = 'Processing...';
+            document.getElementById('predict-btn').disabled = true;
+
+            try {
+                // NOTE: This assumes the Java backend is running and has an endpoint for ML prediction
+                const response = await fetch(`${JAVA_API_BASE_URL}/predict?name=${encodeURIComponent(studentName)}`, {
+                    method: 'GET',
+                    headers: { 'Content-Type': 'application/json' }
+                });
+
+                if (!response.ok) {
+                    if (response.status === 503) {
+                         const errorText = await response.text();
+                         throw new Error(`Service Unavailable: ${errorText}`);
+                    }
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                const data = await response.json();
+                
+                predictedStudentNameSpan.textContent = data.studentName;
+                data.predictions.forEach(p => {
+                    const li = document.createElement('li');
+                    li.textContent = `${p.subject}: ${p.predictedMark} (Predicted)`;
+                    predictionList.appendChild(li);
+                });
+
+                predictionResultDiv.classList.remove('hidden');
+                predictionError.classList.add('hidden');
+
+            } catch (error) {
+                console.error("Prediction Error:", error);
+                let message = `Could not connect to prediction service. Please ensure the Java server (8080) and Python ML server (5000) are running. Error: ${error.message.substring(0, 100)}...`;
+                if (error.message.includes('Service Unavailable')) {
+                    message = error.message;
+                }
+
+                predictionError.textContent = message;
+                predictionError.classList.remove('hidden');
+            } finally {
+                document.getElementById('predict-btn').textContent = 'Get Prediction';
+                document.getElementById('predict-btn').disabled = false;
+                lucide.createIcons();
+            }
+        }
+
+        /**
+         * Switches the active content section.
+         * @param {string} sectionId - The ID of the section to show.
+         */
+        function switchSection(sectionId) {
+            // Hide all sections
+            document.querySelectorAll('[data-section-content]').forEach(section => {
+                section.classList.add('hidden');
+            });
+            // Show the target section
+            document.getElementById(sectionId).classList.remove('hidden');
+            
+            // Update active link styling
+            navLinks.forEach(l => {
+                // Remove active classes from all links
+                l.classList.remove('text-indigo-600', 'border-b-2', 'border-indigo-600');
+                l.classList.add('text-gray-500');
+            });
+            
+            // Add active classes to the corresponding nav link
+            const targetLink = document.querySelector(`[data-section="${sectionId}"]`);
+            if (targetLink) {
+                 targetLink.classList.add('text-indigo-600', 'border-b-2', 'border-indigo-600');
+                 targetLink.classList.remove('text-gray-500');
+            }
+
+            // Close mobile menu
+            mobileMenu.classList.add('hidden');
+            lucide.createIcons();
+        }
+
+        // --- Event Listeners and Initial Setup ---
+
+        // Authentication State Listener
+        if (auth) {
+            onAuthStateChanged(auth, async (user) => {
+                if (user) {
+                    currentUserId = user.uid;
+                    isAuthenticated = true;
+                    
+                    // UI updates
+                    const currentLoginBtn = document.getElementById('login-btn') || document.getElementById('logout-btn');
+                    currentLoginBtn.innerHTML = '<i data-lucide="log-out" class="w-4 h-4 mr-2"></i> Logout';
+                    currentLoginBtn.classList.replace('bg-indigo-500', 'bg-red-500');
+                    currentLoginBtn.id = 'logout-btn';
+                    authMessage.classList.add('hidden');
+                    resultDisplay.classList.remove('hidden');
+                    userIdDisplay.textContent = currentUserId;
+                    statusSpan.textContent = 'Authenticated';
+                    statusSpan.classList.replace('text-red-500', 'text-green-500');
+                    
+                    // Setup REAL-TIME listeners
+                    setupStudentDataListener();
+                    setupGeneralFeedbackListener();
+
+
+                } else {
+                    currentUserId = null;
+                    isAuthenticated = false;
+                    
+                    // UI updates (Ensure elements exist before manipulating them)
+                    const existingLogoutBtn = document.getElementById('logout-btn');
+                    if(existingLogoutBtn) {
+                        existingLogoutBtn.innerHTML = '<i data-lucide="log-in" class="w-4 h-4 mr-2"></i> Login';
+                        existingLogoutBtn.classList.replace('bg-red-500', 'bg-indigo-500');
+                        existingLogoutBtn.id = 'login-btn'; // Revert ID
+                        existingLogoutBtn.removeEventListener('click', signOutHandler); // Remove old listener
+                        existingLogoutBtn.addEventListener('click', () => authModal.classList.remove('hidden')); // Add modal listener
+                    }
+                    authMessage.classList.remove('hidden');
+                    resultDisplay.classList.add('hidden');
+                    studentNameTitle.textContent = 'Welcome, Guest!';
+                    userIdDisplay.textContent = 'N/A';
+                    statusSpan.textContent = 'Not Authenticated';
+                    statusSpan.classList.replace('text-green-500', 'text-red-500');
+
+                    // Re-bind listener for the new login button if needed
+                    document.getElementById('login-btn')?.addEventListener('click', () => {
+                         isSigningUp = false;
+                         authModalTitle.textContent = 'Student Login';
+                         modalSubmitBtn.textContent = 'Login';
+                         switchBtn.textContent = 'Sign Up';
+                         authModal.classList.remove('hidden');
+                         authStatusMessage.classList.add('hidden');
+                    });
+                }
+                // Render the marks entry form anytime the page loads (it's hidden initially)
+                renderMarkEntryForm();
+                // Re-render lucide icons after DOM manipulation
+                lucide.createIcons();
+            });
+        }
+        
+        // Handler for Logout
+        const signOutHandler = (e) => {
+            if (e.target.id === 'logout-btn' && auth) {
+                signOut(auth).catch(error => console.error("Logout Error:", error));
+            }
+        };
+
+        // Initial Login/Signup Button Click Handler (handles initial state)
+        document.addEventListener('click', (e) => {
+            if (e.target.id === 'login-btn') {
+                 isSigningUp = false;
+                 authModalTitle.textContent = 'Student Login';
+                 modalSubmitBtn.textContent = 'Login';
+                 switchBtn.textContent = 'Sign Up';
+                 authModal.classList.remove('hidden');
+                 authStatusMessage.classList.add('hidden');
+            } else if (e.target.id === 'logout-btn' && auth) {
+                signOutHandler(e);
+            } else if (e.target.classList.contains('download-subject-btn')) {
+                // Single subject download handler
+                const btn = e.target.closest('.download-subject-btn');
+                downloadSingleSubjectCSV(btn.getAttribute('data-subject'), btn.getAttribute('data-marks'), btn.getAttribute('data-grade'));
+            }
+        });
+
+        // Global Download All Marks Button Handler
+        downloadAllMarksBtn.addEventListener('click', downloadAllMarksCSV);
+
+
+        // Modal UI Events
+        modalCloseBtn.addEventListener('click', () => authModal.classList.add('hidden'));
+        
+        switchBtn.addEventListener('click', () => {
+            isSigningUp = !isSigningUp;
+            authModalTitle.textContent = isSigningUp ? 'Student Sign Up' : 'Student Login';
+            modalSubmitBtn.textContent = isSigningUp ? 'Sign Up' : 'Login';
+            switchBtn.textContent = isSigningUp ? 'Login' : 'Sign Up';
+            authStatusMessage.classList.add('hidden');
+        });
+        
+        modalSubmitBtn.addEventListener('click', () => handleAuth(isSigningUp));
+        
+        // Navigation Handler (Switch Content Sections)
+        navLinks.forEach(link => {
+            link.addEventListener('click', (e) => {
+                e.preventDefault();
+                const sectionId = e.target.getAttribute('data-section');
+                switchSection(sectionId);
+            });
+        });
+        
+        // Back to Notes Button Handler
+        backToNotesBtn.addEventListener('click', () => {
+            const category = backToNotesBtn.getAttribute('data-category') || 'results';
+            switchSection(category);
+        });
+
+        // Mobile Menu Toggle
+        mobileMenuBtn.addEventListener('click', () => {
+            mobileMenu.classList.toggle('hidden');
+        });
+
+        // ML Prediction Button Handler
+        document.getElementById('predict-btn').addEventListener('click', predictMarks);
+        
+        // Admin Save Button Handler
+        saveMarksBtn.addEventListener('click', handleMarkEntry);
+
+        // Online/Offline Status
+        function updateOnlineStatus() {
+            if (navigator.onLine) {
+                document.body.classList.remove('online');
+                offlineIndicator.classList.add('hidden');
+            } else {
+                document.body.classList.add('online');
+                offlineIndicator.classList.remove('hidden');
+            }
+        }
+
+        window.addEventListener('online', updateOnlineStatus);
+        window.addEventListener('offline', updateOnlineStatus);
+        updateOnlineStatus(); // Initial check
+
+
+        // Final icon rendering after all DOM elements are added
+        window.addEventListener('load', () => lucide.createIcons());
+    </script>
+</body>
+</html>
